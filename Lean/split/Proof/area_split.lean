@@ -1,0 +1,86 @@
+import Mathlib
+import BallDensity.Geometry.finite_weighted_mass_iff
+
+noncomputable section
+
+namespace BallDensity
+
+open MeasureTheory Set Filter Metric Real
+open scoped Topology ENNReal NNReal RealInnerProductSpace Interval ContDiff
+
+-- C048
+ theorem area_split : ∀ (l : ℝ) (E : Set Plane), (0 < l ∧ l < 1) → admissible E →
+    weightedArea l E = l * ((volume : Measure Plane) (E ∩ unitDisk)).toReal +
+      ((volume : Measure Plane) (E \ unitDisk)).toReal := by
+  intro l E hl hE
+  let D : Set Plane := unitDisk
+  have hD : MeasurableSet D := measurableSet_ball
+  have hmeas : Measurable (planeDensity l) := by
+    apply measurable_const.piecewise
+    · exact measurableSet_le measurable_norm measurable_const
+    · exact measurable_const
+  have hbound : ∀ x : Plane, ‖planeDensity l x‖ ≤ 1 := by
+    intro x
+    rw [Real.norm_eq_abs, abs_of_nonneg (le_trans (le_of_lt hl.1) (density_bounds l hl x).1)]
+    exact (density_bounds l hl x).2
+  have hint : IntegrableOn (planeDensity l) E (volume : Measure Plane) :=
+    Measure.integrableOn_of_bounded hE.2.ne hmeas.aestronglyMeasurable
+      (Eventually.of_forall hbound)
+  have hAmeas : NullMeasurableSet (E ∩ D) (volume : Measure Plane) :=
+    NullMeasurableSet.inter hE.1.1 hD.nullMeasurableSet
+  have hBmeas : NullMeasurableSet (E \ D) (volume : Measure Plane) :=
+    NullMeasurableSet.inter hE.1.1 hD.nullMeasurableSet.compl
+  have hsplit :
+      (∫ x in E ∩ D, planeDensity l x ∂(volume : Measure Plane)) +
+        ∫ x in E \ D, planeDensity l x ∂(volume : Measure Plane) =
+          ∫ x in E, planeDensity l x ∂(volume : Measure Plane) := by
+    simpa [D] using (integral_inter_add_sdiff₀ hD.nullMeasurableSet hint)
+  have hA : ∫ x in E ∩ D, planeDensity l x ∂(volume : Measure Plane) =
+      l * ((volume : Measure Plane) (E ∩ D)).toReal := by
+    calc
+      _ = ∫ _ in E ∩ D, l ∂(volume : Measure Plane) :=
+        setIntegral_congr_fun₀ hAmeas (by
+          intro x hx
+          have hxD : ‖x‖ ≤ 1 := by
+            have hx' := hx.2
+            exact le_of_lt (by simpa [D, unitDisk, Metric.mem_ball, dist_zero_right] using hx')
+          simp [planeDensity, hxD])
+      _ = l * ((volume : Measure Plane) (E ∩ D)).toReal := by
+        rw [setIntegral_const, smul_eq_mul, Measure.real_def]
+        ring
+  have hSphereAE : ∀ᵐ x ∂(volume : Measure Plane), x ∉ Metric.sphere (0 : Plane) 1 := by
+    rw [ae_iff]
+    rw [show {x : Plane | ¬ x ∉ Metric.sphere (0 : Plane) 1} = Metric.sphere 0 1 by
+      ext x
+      simp]
+    exact unit_circle_null
+  have hB : ∫ x in E \ D, planeDensity l x ∂(volume : Measure Plane) =
+      ((volume : Measure Plane) (E \ D)).toReal := by
+    calc
+      _ = ∫ _ in E \ D, (1 : ℝ) ∂(volume : Measure Plane) :=
+        setIntegral_congr_ae₀ hBmeas (by
+          filter_upwards [hSphereAE] with x hxSphere
+          intro hxB
+          have hnorm : ‖x‖ ≠ 1 := by
+            simpa [Metric.mem_sphere, dist_zero_right] using hxSphere
+          have hnotlt : ¬ ‖x‖ < 1 := by
+            simpa [D, unitDisk, Metric.mem_ball, dist_zero_right] using hxB.2
+          have hnotle : ¬ ‖x‖ ≤ 1 := by
+            intro hle
+            exact hnotlt (lt_of_le_of_ne hle hnorm)
+          simp [planeDensity, hnotle])
+      _ = ((volume : Measure Plane) (E \ D)).toReal := by
+        rw [setIntegral_const, smul_eq_mul, Measure.real_def]
+        ring
+  unfold weightedArea
+  calc
+    (∫ x in E, planeDensity l x ∂(volume : Measure Plane)) =
+        (∫ x in E ∩ D, planeDensity l x ∂(volume : Measure Plane)) +
+          ∫ x in E \ D, planeDensity l x ∂(volume : Measure Plane) := hsplit.symm
+    _ = l * ((volume : Measure Plane) (E ∩ unitDisk)).toReal +
+          ((volume : Measure Plane) (E \ unitDisk)).toReal := by
+      simpa [D] using congrArg₂ (· + ·) hA hB
+
+end BallDensity
+
+end
