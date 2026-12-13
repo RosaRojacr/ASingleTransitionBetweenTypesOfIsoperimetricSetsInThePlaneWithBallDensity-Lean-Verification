@@ -1,4 +1,4 @@
-# The isoperimetric problem with ball density: a single transition from B to C
+# A single transition between types of isoperimetric sets in the plane with ball density - Lean Verification
 
 In [*Some isoperimetric problems in planes with density*](https://doi.org/10.1007/s12220-009-9109-4) (*J. Geom. Anal.* **20**, 243–290, 2010), A. Cañete, M. Miranda Jr. and D. Vittone studied which shapes minimize weighted perimeter for a given weighted area.
 
